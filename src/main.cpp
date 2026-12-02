@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <sstream>
+#include <random>
 
 using namespace std;
 
@@ -19,6 +20,37 @@ string lowercase(string text) {
     return text;
 }
 
+// Min number of ratings for the two filters
+const int LOW_MIN_RATINGS = 10;
+const int HIGH_MIN_RATINGS = 50;
+
+// checking if a movie fits a genre
+bool hasGenre(const Movie& movie, const string& genre) {
+    stringstream genres(movie.genres);
+    string current;
+
+    while (getline(genres, current, '|')) {
+        if (lowercase(current) == genre)
+            return true;
+    }
+
+    return false;
+}
+
+// Apply the min ratings filter
+bool passesRatingFilter(const Movie& movie, int minRatings) {
+    return movie.ratingCount >= minRatings;
+}
+// report which filter is active
+void printFilterStatus(int minRatings) {
+    cout << "Minimum ratings filter: ";
+    
+    if (minRatings == 0)
+        cout << "OFF\n";
+    else
+        cout << minRatings << "+ ratings\n";
+}
+
 // Display a movie and its rating statistics.
 void displayMovie(const Movie& movie) {
     cout << movie.title << '\n'
@@ -30,13 +62,14 @@ void displayMovie(const Movie& movie) {
 }
 
 // Display the ten highest-rated movies.
-void displayTopMovies(const vector<Movie>& movies) {
+void displayTopMovies(const vector<Movie>& movies, int minRatings) {
     cout << "\n=== TOP 10 MOVIES ===\n\n";
 
     int count = 0;
 
     for (const auto& movie : movies) {
-        if (movie.ratingCount == 0)
+        if (movie.ratingCount == 0
+            || !passesRatingFilter(movie, minRatings))
             continue;
 
         cout << ++count << ". ";
@@ -48,7 +81,7 @@ void displayTopMovies(const vector<Movie>& movies) {
 }
 
 // Search for movies by partial title.
-void searchMovies(const vector<Movie>& movies) {
+void searchMovies(const vector<Movie>& movies, int minRatings) {
     string query;
 
     cout << "Enter movie title: ";
@@ -62,6 +95,9 @@ void searchMovies(const vector<Movie>& movies) {
     int count = 0;
 
     for (const auto& movie : movies) {
+        if (!passesRatingFilter(movie, minRatings))
+            continue;
+
         if (lowercase(movie.title).find(query)
             != string::npos) {
             displayMovie(movie);
@@ -73,7 +109,7 @@ void searchMovies(const vector<Movie>& movies) {
 }
 
 // Filter movies by an exact genre.
-void filterGenre(const vector<Movie>& movies) {
+void filterGenre(const vector<Movie>& movies, int minRatings) {
     string genre;
 
     cout << "Enter genre: ";
@@ -87,17 +123,14 @@ void filterGenre(const vector<Movie>& movies) {
     int count = 0;
 
     for (const auto& movie : movies) {
-        stringstream genres(movie.genres);
-        string current;
+        if (!passesRatingFilter(movie, minRatings))
+            continue;
 
-        while (getline(genres, current, '|')) {
-            if (lowercase(current) == genre) {
-                if (count < 10)
-                    displayMovie(movie);
-
-                count++;
-                break;
-            }
+        if (hasGenre(movie, genre)) {
+            if (count < 10)
+                displayMovie(movie);
+            
+            count++;
         }
     }
 
@@ -105,6 +138,48 @@ void filterGenre(const vector<Movie>& movies) {
 
     if (count > 10)
         cout << "Showing first 10 ranked results.\n";
+}
+
+// show 5 random movies from a selected genre
+void randomGenreMovies(const vector<Movie>& movies, int minRatings) {
+    string genre;
+
+    cout << "Enter genre: ";
+    getline(cin, genre);
+
+    genre = lowercase(genre);
+
+    if (genre.empty())
+        return;
+
+// collect every movie in genre
+    vector<const Movie*> matches;
+
+    for (const auto& movie : movies) {
+        if (passesRatingFilter(movie, minRatings)
+            && hasGenre(movie, genre))
+            matches.push_back(&movie);
+    }
+
+    if (matches.empty()) {
+        cout << "No movies found for that genre.\n";
+        return;
+    }
+
+// shuffle and keep the first 5
+    static mt19937 rng(random_device{}());
+    shuffle(matches.begin(), matches.end(), rng);
+
+    size_t shown = min<size_t>(5, matches.size());
+
+    cout << "\n=== " << shown << " RANDOM MOVIES ===\n\n";
+
+    for (size_t i = 0; i < shown; i++) {
+        cout << i + 1 << ". ";
+        displayMovie(*matches[i]);
+    }
+    
+    cout << "Total in genre: " << matches.size() << '\n';
 }
 
 // Measure sorting execution time in milliseconds.
@@ -212,6 +287,7 @@ int main() {
              << " movies successfully loaded!\n";
 
         string choice;
+        int minRatings = 0;
 
         while (true) {
             cout << "\n================================\n"
@@ -224,7 +300,14 @@ int main() {
                  << "5. Run Quick Sort\n"
                  << "6. Compare Algorithm Performance\n"
                  << "7. View Dataset Statistics\n"
-                 << "8. Exit\n"
+                 << "8. Toggle 10+ Ratings Filter ["
+                 << (minRatings == LOW_MIN_RATINGS 
+                    ? "ON" : "OFF") << "]\n"
+                 << "9. Toggle 50+ Ratings Filter ["
+                 << (minRatings == HIGH_MIN_RATINGS
+                    ? "ON" : "OFF") << "]\n"
+                 << "10. Random Movies from a Genre\n"
+                 << "11. Exit\n"
                  << "================================\n"
                  << "Enter your choice: ";
 
@@ -232,11 +315,11 @@ int main() {
                 break;
 
             if (choice == "1") {
-                displayTopMovies(movies);
+                displayTopMovies(movies, minRatings);
             } else if (choice == "2") {
-                searchMovies(movies);
+                searchMovies(movies, minRatings);
             } else if (choice == "3") {
-                filterGenre(movies);
+                filterGenre(movies, minRatings);
             } else if (choice == "4") {
                 movies = original;
 
@@ -256,7 +339,19 @@ int main() {
             } else if (choice == "7") {
                 displayStatistics(original);
             } else if (choice == "8") {
-                cout << "Goodbye!\n";
+                minRatings = (minRatings == LOW_MIN_RATINGS)
+                    ? 0 : LOW_MIN_RATINGS;
+
+                printFilterStatus(minRatings);
+            } else if (choice == "9") {
+                minRatings = (minRatings == HIGH_MIN_RATINGS)
+                    ? 0 : HIGH_MIN_RATINGS;
+
+                printFilterStatus(minRatings);
+            } else if (choice == "10") {
+                randomGenreMovies(movies, minRatings);
+            } else if (choice == "11") {
+                cout << "Exiting Program\n";
                 break;
             } else {
                 cout << "Invalid choice. Try again.\n";

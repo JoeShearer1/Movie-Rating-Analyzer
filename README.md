@@ -115,13 +115,3 @@ If the original GroupLens website is unavailable:
 - https://glitchdata.com/datasets/grouplens-research/movielens-latest-small
 
 Extract movies.csv and ratings.csv into the data folder.
-
-## Quick Download (Windows)
-
-[Download Movie Rating Analyzer v1.0](https://github.com/JoeShearer1/Movie-Rating-Analyzer/releases/download/v1.0.0/MovieRatingAnalyzer-Windows.zip)
-
-1. Download the ZIP file.
-2. Extract all files.
-3. Double-click MovieAnalyzer.exe.
-
-No installation required. The dataset is included.
