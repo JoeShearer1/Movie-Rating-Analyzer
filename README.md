@@ -106,3 +106,12 @@ Execution times may vary depending on hardware.
 
 - GroupLens Research: https://grouplens.org/datasets/movielens/
 - C++ Reference: https://en.cppreference.com/
+
+## Alternative Dataset Download Links
+
+If the original GroupLens website is unavailable:
+
+- https://files.grouplens.org/datasets/movielens/ml-latest-small.zip
+- https://glitchdata.com/datasets/grouplens-research/movielens-latest-small
+
+Extract movies.csv and ratings.csv into the data folder.
